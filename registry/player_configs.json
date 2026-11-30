@@ -4521,6 +4521,14 @@
         "32befa38",
         "e671247a"
       ]
+    },
+    "83b9cc9b": {
+      "sig": "JA(25,6563,INPUT)",
+      "nClass": "Mm",
+      "sts": 20786,
+      "aliases": [
+        "fcdaf950"
+      ]
     }
   }
 }
