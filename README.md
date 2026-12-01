@@ -5,11 +5,12 @@ Faraday watches YouTube `player.js` rotations, derives cipher configs (`sig`,
 updates the registry automatically.
 
 Validation requires two distinct test-video ciphers. The probe tries an ordered
-pool of four videos and skips videos that remain unavailable after retries. Set
-`VALIDATION_VIDEO_IDS` to override the pool with at least two distinct video
-IDs. Both selected streams must pass the strict HTTP 206 audio range checks
-before a config can be published. Failed player requests retry once after a
-one-second pause, with at least 15 seconds for the retry.
+pool of six videos, including two NCS backup tracks, and skips videos that
+remain unavailable after retries. Set `VALIDATION_VIDEO_IDS` to override the
+pool with at least two distinct video IDs. Both selected streams must pass the
+strict HTTP 206 audio range checks before a config can be published. Failed
+player requests retry once after a one-second pause, with at least 15 seconds
+for the retry.
 
 ## Used by
 

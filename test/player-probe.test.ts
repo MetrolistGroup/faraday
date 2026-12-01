@@ -1,5 +1,5 @@
 import { assertEquals } from "@std/assert";
-import type { Config } from "../src/config.ts";
+import { type Config, loadConfig } from "../src/config.ts";
 import { runPlayerProbe } from "../src/player-probe.ts";
 import { readPlayerRegistry } from "../src/registry.ts";
 import { readPlayerConfigsFile } from "../src/zemer/player-config-io.ts";
@@ -180,14 +180,14 @@ Deno.test("known dominant player repairs a stale current pointer", async () => {
   }
 });
 
-Deno.test("probe validates two streams using a backup when a video is unavailable", async () => {
+Deno.test("default probe pool validates two streams when all original backups are unavailable", async () => {
   const directory = await Deno.makeTempDir();
   const config: Config = {
     fetchTimeoutMs: 1000,
     maxWatchBytes: 100_000,
     maxPlayerJsBytes: 100_000,
     warmupVideoId: "dQw4w9WgXcQ",
-    validationVideoIds: ["dQw4w9WgXcQ", "9bZkp7q19f0", "IgxYypxZDTQ"],
+    validationVideoIds: loadConfig().validationVideoIds,
     playerRegistryPath: `${directory}/player-registry.json`,
     playerConfigsPath: `${directory}/player_configs.json`,
     extraPlayerHashes: [],
@@ -209,7 +209,9 @@ Deno.test("probe validates two streams using a backup when a video is unavailabl
     const url = String(input);
     if (
       url.includes("/youtubei/v1/player") &&
-      JSON.parse(String(init?.body)).videoId === "9bZkp7q19f0"
+      ["9bZkp7q19f0", "IgxYypxZDTQ", "kJQP7kiw5Fk"].includes(
+        JSON.parse(String(init?.body)).videoId,
+      )
     ) {
       return Promise.resolve(
         new Response(JSON.stringify({
@@ -228,7 +230,7 @@ Deno.test("probe validates two streams using a backup when a video is unavailabl
   try {
     const result = await runPlayerProbe(config, { playerHash: HASH });
     assertEquals(result.ok, true, JSON.stringify(result));
-    assertEquals(streams, ["dQw4w9WgXcQ", "IgxYypxZDTQ"]);
+    assertEquals(streams, ["dQw4w9WgXcQ", "K4DyBUG242c"]);
     const file = await readPlayerConfigsFile(config.playerConfigsPath);
     assertEquals(file.players[alias]?.aliases?.includes(HASH), true);
     assertEquals(
