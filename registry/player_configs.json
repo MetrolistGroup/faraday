@@ -4608,6 +4608,14 @@
       "aliases": [
         "cfc42089"
       ]
+    },
+    "378d9bb2": {
+      "sig": "mn(26,8738,INPUT)",
+      "nClass": "wn",
+      "sts": 20789,
+      "aliases": [
+        "e671cd2d"
+      ]
     }
   }
 }
