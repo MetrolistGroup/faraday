@@ -4624,6 +4624,14 @@
       "aliases": [
         "d15135c2"
       ]
+    },
+    "a8a2a618": {
+      "sig": "Ka(26,8738,INPUT)",
+      "nClass": "Ja",
+      "sts": 20789,
+      "aliases": [
+        "cc815c41"
+      ]
     }
   }
 }
