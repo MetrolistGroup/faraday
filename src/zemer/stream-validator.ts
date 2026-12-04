@@ -500,6 +500,12 @@ export async function validateCandidatePairs(
       for (const url of evaluation.urls) {
         let probe: CdnProbeResult;
         for (let probeAttempt = 0;; probeAttempt++) {
+          if (probeAttempt > 0) {
+            const delayMs = Math.min(RETRY_DELAY_MS, deadline - Date.now());
+            if (delayMs > 0) {
+              await new Promise((resolve) => setTimeout(resolve, delayMs));
+            }
+          }
           const fetchRemaining = deadline - Date.now();
           if (fetchRemaining <= 0) {
             throw new Error("candidate validation deadline exceeded");
@@ -518,7 +524,7 @@ export async function validateCandidatePairs(
             ),
           );
           if (
-            probeAttempt > 0 || probe.valid ||
+            probeAttempt >= 2 || probe.valid ||
             typeof probe.status !== "string" ||
             !probe.status.startsWith("ERR:")
           ) break;

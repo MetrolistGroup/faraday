@@ -387,12 +387,12 @@ Deno.test("multiple passing candidate pairs are rejected as ambiguous", async ()
   }
 });
 
-Deno.test("candidate validation retries transient CDN failures once", async () => {
+Deno.test("candidate validation recovers after two consecutive CDN transport failures", async () => {
   const originalFetch = globalThis.fetch;
   let requests = 0;
   globalThis.fetch = (() => {
     requests++;
-    return requests % 2 === 1
+    return requests % 3 !== 0
       ? Promise.reject(new Error("temporary network failure"))
       : Promise.resolve(cdnResponse(206));
   }) as typeof fetch;
@@ -407,7 +407,8 @@ Deno.test("candidate validation retries transient CDN failures once", async () =
       { timeoutMs: 1000, runtimeTimeoutMs: 5000 },
     );
     assertEquals(result.winner?.playerHash, "aaaa1111");
-    assertEquals(requests, 4);
+    assertEquals(result.attempts[0]?.sampleStatuses, [206, 206]);
+    assertEquals(requests, 6);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -440,6 +441,62 @@ Deno.test("CDN retry gets more time than the initial stream request", async () =
     );
     assertEquals(result.winner?.playerHash, "aaaa1111");
     assertEquals(requests, 3);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+for (const failure of ["transport", 403, 200] as const) {
+  Deno.test(`candidate validation rejects persistent CDN ${failure} failures`, async () => {
+    const originalFetch = globalThis.fetch;
+    let requests = 0;
+    globalThis.fetch = (() => {
+      requests++;
+      return failure === "transport"
+        ? Promise.reject(new TypeError("fetch failed"))
+        : Promise.resolve(cdnResponse(failure));
+    }) as typeof fetch;
+    try {
+      const result = await validateCandidatePairs(
+        syntheticPlayer(),
+        "aaaa1111",
+        "bbbb2222",
+        1,
+        [signatureCipher("abc"), signatureCipher("def")],
+        [{ sig: "S(1,2,INPUT)", nClass: "X" }],
+      );
+      assertEquals(result.winner, null);
+      assertEquals(result.attempts[0]?.works, false);
+      assertEquals(requests, failure === "transport" ? 6 : 2);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+}
+
+Deno.test("CDN retry delay respects the candidate validation deadline", async () => {
+  const originalFetch = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = (() => {
+    requests++;
+    return Promise.reject(new TypeError("fetch failed"));
+  }) as typeof fetch;
+  try {
+    const result = await validateCandidatePairs(
+      syntheticPlayer(),
+      "aaaa1111",
+      "bbbb2222",
+      1,
+      [signatureCipher("abc"), signatureCipher("def")],
+      [{ sig: "S(1,2,INPUT)", nClass: "X" }],
+      { deadlineMs: 1000 },
+    );
+    assertEquals(result.winner, null);
+    assertEquals(requests, 1);
+    assertEquals(
+      result.attempts[0]?.status,
+      "deob-fail:candidate validation deadline exceeded",
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }

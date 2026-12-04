@@ -10,7 +10,8 @@ remain unavailable after retries. Set `VALIDATION_VIDEO_IDS` to override the
 pool with at least two distinct video IDs. Both selected streams must pass the
 strict HTTP 206 audio range checks before a config can be published. Failed
 player requests retry once after a one-second pause, with at least 15 seconds
-for the retry.
+for the retry. CDN connection errors and timeouts get up to two retries, one
+second apart, within the validation deadline.
 
 ## Used by
 
