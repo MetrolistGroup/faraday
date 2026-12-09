@@ -4736,6 +4736,14 @@
         "2fd30e69"
       ]
     },
+    "856e133e": {
+      "sig": "Ae(17,8744,INPUT)",
+      "nClass": "op",
+      "sts": 20795,
+      "aliases": [
+        "9ffc6c7c"
+      ]
+    },
     "cb1684f6": {
       "sig": "Ae(17,8744,INPUT)",
       "nClass": "op",
