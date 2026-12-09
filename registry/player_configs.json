@@ -4719,6 +4719,14 @@
         "98ec7f09"
       ]
     },
+    "0c75dea1": {
+      "sig": "pw(17,8744,INPUT)",
+      "nClass": "ym",
+      "sts": 20795,
+      "aliases": [
+        "8853fe7e"
+      ]
+    },
     "4f2275d1": {
       "sig": "Ae(17,8744,INPUT)",
       "nClass": "op",
