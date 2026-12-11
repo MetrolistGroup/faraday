@@ -4797,6 +4797,14 @@
         "6a2b8527"
       ]
     },
+    "1be9bf70": {
+      "sig": "Mp(2,4215,INPUT)",
+      "nClass": "AG",
+      "sts": 20797,
+      "aliases": [
+        "1b744c91"
+      ]
+    },
     "46119ebb": {
       "sig": "IJ(2,4215,INPUT)",
       "nClass": "Jm",
