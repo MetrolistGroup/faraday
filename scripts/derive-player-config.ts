@@ -5,8 +5,8 @@ import {
   derivedToEntry,
   derivePlayerConfigFromJs,
   enumerateCandidatePairs,
-} from "../src/zemer/player-config-deriver.ts";
-import { formatPasteReadyEntry } from "../src/zemer/player-config-io.ts";
+} from "../src/deriver.ts";
+import { formatEntryLine } from "../src/player-configs.ts";
 
 const { flags, rest } = parseArgs(Deno.args);
 const config = loadConfig();
@@ -24,7 +24,7 @@ if (selfCheck) {
       playerHash: hash,
       cipherMode: true,
     });
-    const derived = derivePlayerConfigFromJs(source.playerCode, hash);
+    const derived = derivePlayerConfigFromJs(source.playerCode);
     const expected = known[hash];
     const ok = derived.sig === expected.sig &&
       derived.nClass === expected.nClass &&
@@ -49,7 +49,7 @@ const source = await loadPlayerSource(config, {
   playerHash,
   cipherMode: true,
 });
-const derived = derivePlayerConfigFromJs(source.playerCode, source.playerHash);
+const derived = derivePlayerConfigFromJs(source.playerCode);
 const candidates = enumerateCandidatePairs(source.playerCode);
 const entry = derivedToEntry(derived, source.playerHash);
 
@@ -61,7 +61,7 @@ console.log(JSON.stringify(
     derived,
     candidates,
     entry,
-    pasteReady: entry ? formatPasteReadyEntry(source.playerHash, entry) : null,
+    pasteReady: entry ? formatEntryLine(source.playerHash, entry) : null,
   },
   null,
   2,

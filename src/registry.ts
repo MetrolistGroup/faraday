@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { ZEMER_PLAYER_HASH_RE } from "./zemer/player-config-parser.ts";
+import { PLAYER_HASH_RE } from "./player-configs.ts";
 
 export type PlayerRegistry = {
   schemaVersion: 1;
@@ -160,7 +160,7 @@ export function extractPlayerHash(playerUrl: string): string {
 }
 
 function requiredHash(value: unknown, label: string): string {
-  if (typeof value !== "string" || !ZEMER_PLAYER_HASH_RE.test(value)) {
+  if (typeof value !== "string" || !PLAYER_HASH_RE.test(value)) {
     throw new Error(`invalid ${label}: bad player hash`);
   }
   return value;

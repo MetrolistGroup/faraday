@@ -1,12 +1,12 @@
 import { assertEquals, assertRejects } from "@std/assert";
-import type { InnertubeCred } from "../src/innertube-cred.ts";
+import type { YouTubeCredentials } from "../src/credentials.ts";
 import {
   fetchSignatureCipher,
   fetchSignatureCipherGuest,
   fetchValidationCiphers,
   probeCdnStream,
   validateCandidatePairs,
-} from "../src/zemer/stream-validator.ts";
+} from "../src/stream-validator.ts";
 
 const CDN_URL = "https://x.googlevideo.com/videoplayback?n=valid_n_value";
 
@@ -17,11 +17,9 @@ Deno.test("authenticated cipher fetch is preferred when credentials exist", asyn
     requests.push(init ?? {});
     return Promise.resolve(playerResponse());
   }) as typeof fetch;
-  const cred: InnertubeCred = {
+  const cred: YouTubeCredentials = {
     cookie: "SAPISID=test-secret",
     visitorData: "visitor-data",
-    dataSyncId: "",
-    source: "test",
   };
 
   try {
@@ -57,11 +55,9 @@ Deno.test("cipher fetch retries a temporary unplayable response in the same mode
         : playerResponse(),
     );
   }) as typeof fetch;
-  const cred: InnertubeCred = {
+  const cred: YouTubeCredentials = {
     cookie: "SAPISID=test-secret",
     visitorData: "visitor-data",
-    dataSyncId: "",
-    source: "test",
   };
   try {
     assertEquals(
@@ -137,11 +133,9 @@ Deno.test("cipher fetch falls back to guest after authenticated retries fail", a
         : playerResponse(),
     );
   }) as typeof fetch;
-  const cred: InnertubeCred = {
+  const cred: YouTubeCredentials = {
     cookie: "SAPISID=test-secret",
     visitorData: "visitor-data",
-    dataSyncId: "",
-    source: "test",
   };
   try {
     const result = await fetchSignatureCipher(20780, {

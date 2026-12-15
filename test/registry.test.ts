@@ -152,13 +152,15 @@ Deno.test("discovery samples canary and auxiliary player surfaces", async () => 
   }
 });
 
-Deno.test("missing registry reads as empty but corrupt registry throws", () => {
+Deno.test("missing registry reads as empty but corrupt registry throws", async () => {
   assertEquals(readPlayerRegistry("test/fixtures/missing-registry.json"), null);
-  assertThrows(() =>
-    readPlayerRegistry(
-      "test/fixtures/zemer-config-parity/reject-malformed.json",
-    )
-  );
+  const corrupt = await Deno.makeTempFile({ suffix: ".json" });
+  try {
+    await Deno.writeTextFile(corrupt, '{"schemaVersion":1,"players":');
+    assertThrows(() => readPlayerRegistry(corrupt));
+  } finally {
+    await Deno.remove(corrupt);
+  }
 });
 
 Deno.test("player release record identifies the Faraday validator", () => {

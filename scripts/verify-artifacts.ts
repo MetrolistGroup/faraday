@@ -4,24 +4,26 @@ import {
   type PlayerRegistryEntry,
   readPlayerRegistry,
 } from "../src/registry.ts";
-import { readPlayerConfigsFile } from "../src/zemer/player-config-io.ts";
-import { parsePlayerConfigs } from "../src/zemer/player-config-parser.ts";
+import {
+  formatPlayerConfigs,
+  loadPlayerConfigsText,
+} from "../src/player-configs.ts";
 
 const config = loadConfig();
 const registry = readPlayerRegistry(config.playerRegistryPath);
 if (!registry) throw new Error(`missing ${config.playerRegistryPath}`);
 const configText = await Deno.readTextFile(config.playerConfigsPath);
-await readPlayerConfigsFile(config.playerConfigsPath);
-const parsed = parsePlayerConfigs(configText);
-if (parsed.kind !== "success") throw new Error(parsed.reason);
-if (parsed.skippedEntries.length > 0) {
+const configs = loadPlayerConfigsText(configText, config.playerConfigsPath);
+// Hand edits can add values JSON.parse accepts but InnerTubeX does not, such as
+// `1.0`; the file must be exactly what Faraday writes.
+if (configText !== formatPlayerConfigs(configs.file)) {
   throw new Error(
-    `player configs skipped: ${parsed.skippedEntries.join(", ")}`,
+    `${config.playerConfigsPath} is not in canonical form; rewrite it with Faraday`,
   );
 }
 
 for (const player of registry.players) {
-  if (!parsed.configs.has(player.playerHash)) {
+  if (!configs.byHash.has(player.playerHash)) {
     throw new Error(
       `registry player ${player.playerHash} has no cipher config`,
     );
@@ -29,14 +31,14 @@ for (const player of registry.players) {
   await verifyRelease(player);
 }
 if (!registry.current) throw new Error("registry.current is null");
-if (!parsed.configs.has(registry.current.playerHash)) {
+if (!configs.byHash.has(registry.current.playerHash)) {
   throw new Error(
     `current player ${registry.current.playerHash} has no config`,
   );
 }
 
 console.log(
-  `Verified ${registry.players.length} releases and ${parsed.configs.size} expanded configs`,
+  `Verified ${registry.players.length} releases and ${configs.byHash.size} config hashes`,
 );
 
 async function verifyRelease(player: PlayerRegistryEntry): Promise<void> {

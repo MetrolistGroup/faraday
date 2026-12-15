@@ -1,13 +1,13 @@
 import { assert, assertEquals, assertNotEquals } from "@std/assert";
 import { loadConfig } from "../../src/config.ts";
 import { loadPlayerSource } from "../../src/player-source.ts";
+import { loadCredentials } from "../../src/credentials.ts";
 import {
   fetchSignatureCipherGuest,
   fetchValidationCiphers,
-  loadCredForValidation,
   probePlayerStream,
   validateCandidatePairs,
-} from "../../src/zemer/stream-validator.ts";
+} from "../../src/stream-validator.ts";
 
 const KNOWN_HASH = "ffd0c196";
 const KNOWN_STS = 20780;
@@ -58,7 +58,7 @@ Deno.test("stream validation: only the correct sig/n pair passes HTTP 206", asyn
   });
   assertEquals(source.playerHash, KNOWN_HASH);
 
-  const cred = await loadCredForValidation();
+  const cred = loadCredentials();
   const { ciphers: signatureCiphers } = await fetchValidationCiphers(
     KNOWN_STS,
     config.validationVideoIds,

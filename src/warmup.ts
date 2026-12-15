@@ -2,7 +2,7 @@ import type { Config } from "./config.ts";
 import { fetchTextLimited } from "./fetch-text.ts";
 import { youtubeWatchHeaders } from "./http-headers.ts";
 import { extractPlayerHash } from "./registry.ts";
-import { ZEMER_PLAYER_HASH_RE } from "./zemer/player-config-parser.ts";
+import { PLAYER_HASH_RE } from "./player-configs.ts";
 
 const playerUrlPattern =
   /(?:https?:)?\/\/www\.youtube\.com\/s\/player\/[^"'\\]+\/base\.js|\/s\/player\/[^"'\\]+\/base\.js/g;
@@ -53,7 +53,7 @@ export async function discoverPlayerCandidates(
   }
 
   const configured = config.extraPlayerHashes.map((playerHash) => {
-    if (!ZEMER_PLAYER_HASH_RE.test(playerHash)) {
+    if (!PLAYER_HASH_RE.test(playerHash)) {
       throw new Error(`invalid configured player hash '${playerHash}'`);
     }
     return candidateForHash(playerHash, "configured");
@@ -180,7 +180,7 @@ export function candidateForHash(
   playerHash: string,
   source: PlayerDiscoverySource,
 ): PlayerCandidate {
-  if (!ZEMER_PLAYER_HASH_RE.test(playerHash)) {
+  if (!PLAYER_HASH_RE.test(playerHash)) {
     throw new Error(`unsupported player hash '${playerHash}' from ${source}`);
   }
   return {

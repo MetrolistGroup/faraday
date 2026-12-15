@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
-import { evaluateCipherCandidate } from "../src/zemer/cipher-runtime.ts";
+import { evaluateCipherCandidate } from "../src/cipher-runtime.ts";
 
 const SIGNATURE_CIPHER =
   "s=abc&sp=sig&url=https%3A%2F%2Fx.googlevideo.com%2Fvideoplayback%3Fn%3Dold";
