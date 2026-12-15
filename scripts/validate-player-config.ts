@@ -1,23 +1,22 @@
 import { parseArgs, stringFlag } from "../src/cli.ts";
 import { loadConfig } from "../src/config.ts";
 import { notifyProbeFailure } from "../src/discord-webhook.ts";
-import { describeCred } from "../src/innertube-cred.ts";
+import { describeCredentials, loadCredentials } from "../src/credentials.ts";
 import { loadPlayerSource } from "../src/player-source.ts";
 import {
   derivePlayerConfigFromJs,
   enumerateCandidatePairs,
-} from "../src/zemer/player-config-deriver.ts";
+} from "../src/deriver.ts";
 import {
-  findCommittedEntry,
-  formatPasteReadyEntry,
-  mergePlayerConfigEntry,
-  readPlayerConfigsFile,
-} from "../src/zemer/player-config-io.ts";
+  findEntry,
+  formatEntryLine,
+  loadPlayerConfigs,
+  writePlayerConfigEntry,
+} from "../src/player-configs.ts";
 import {
   fetchValidationCiphers,
-  loadCredForValidation,
   validateCandidatePairs,
-} from "../src/zemer/stream-validator.ts";
+} from "../src/stream-validator.ts";
 
 const { flags, rest } = parseArgs(Deno.args);
 const config = loadConfig();
@@ -33,8 +32,8 @@ if (!playerHash) {
   Deno.exit(1);
 }
 
-const cred = await loadCredForValidation();
-console.log(describeCred(cred));
+const cred = loadCredentials();
+console.log(describeCredentials(cred));
 
 const source = await loadPlayerSource(config, {
   playerFile: stringFlag(flags, "player-file"),
@@ -42,7 +41,7 @@ const source = await loadPlayerSource(config, {
   playerHash,
   cipherMode: true,
 });
-const derived = derivePlayerConfigFromJs(source.playerCode, source.playerHash);
+const derived = derivePlayerConfigFromJs(source.playerCode);
 const sts = derived.sts;
 if (!sts) {
   await reportFailure(
@@ -55,7 +54,7 @@ if (!sts) {
 }
 
 console.log(
-  `player ${source.playerHash}  md5Alias=${derived.md5Alias}  sts=${sts}  size=${source.playerCode.length}`,
+  `player ${source.playerHash}  contentHash=${derived.contentHash}  sts=${sts}  size=${source.playerCode.length}`,
 );
 
 let signatureCiphers: string[];
@@ -104,11 +103,11 @@ if (fixedSig && fixedNClass) {
   pairs = [...enumerated.pairs];
 
   try {
-    const file = await readPlayerConfigsFile(config.playerConfigsPath);
-    const committed = findCommittedEntry(
+    const { file } = await loadPlayerConfigs(config.playerConfigsPath);
+    const committed = findEntry(
       file.players,
       source.playerHash,
-      derived.md5Alias,
+      derived.contentHash,
     );
     if (committed) {
       const [, entry] = committed;
@@ -142,7 +141,7 @@ if (!pairs.length) {
 const result = await validateCandidatePairs(
   source.playerCode,
   source.playerHash,
-  derived.md5Alias,
+  derived.contentHash,
   sts,
   signatureCiphers,
   pairs,
@@ -154,7 +153,7 @@ for (const attempt of result.attempts) {
   console.log(
     `  sig=${attempt.sig.padEnd(20)} n=g.${
       attempt.nClass.padEnd(4)
-    } nProbe.changed=${String(attempt.nProbeChanged).padEnd(5)} nProbe.valid=${
+    } nProbe.valid=${
       String(attempt.nProbeValid).padEnd(5)
     } GET=${attempt.status}  ${ok}`,
   );
@@ -164,10 +163,10 @@ console.log();
 if (result.winner) {
   console.log(`✓ VALIDATED CONFIG for ${source.playerHash}:`);
   console.log(
-    formatPasteReadyEntry(result.winner.playerHash, result.winner.entry),
+    formatEntryLine(result.winner.playerHash, result.winner.entry),
   );
   if (write) {
-    await mergePlayerConfigEntry(
+    await writePlayerConfigEntry(
       config.playerConfigsPath,
       result.winner.playerHash,
       result.winner.entry,

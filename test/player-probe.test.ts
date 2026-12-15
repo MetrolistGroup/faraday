@@ -2,8 +2,8 @@ import { assertEquals } from "@std/assert";
 import { type Config, loadConfig } from "../src/config.ts";
 import { runPlayerProbe } from "../src/player-probe.ts";
 import { readPlayerRegistry } from "../src/registry.ts";
-import { readPlayerConfigsFile } from "../src/zemer/player-config-io.ts";
-import { derivePlayerConfigFromJs } from "../src/zemer/player-config-deriver.ts";
+import { derivePlayerConfigFromJs } from "../src/deriver.ts";
+import { loadPlayerConfigs } from "../src/player-configs.ts";
 
 const HASH = "aaaa1111";
 
@@ -37,7 +37,7 @@ Deno.test("known player stops after discovery without validation", async () => {
     if (!result.ok) return;
     assertEquals(result.success.action, "unchanged");
     assertEquals(result.success.streamMode, null);
-    const file = await readPlayerConfigsFile(config.playerConfigsPath);
+    const { file } = await loadPlayerConfigs(config.playerConfigsPath);
     assertEquals(file.players[HASH]?.sts, 20001);
   } finally {
     globalThis.fetch = originalFetch;
@@ -192,7 +192,7 @@ Deno.test("default probe pool validates two streams when all original backups ar
     playerConfigsPath: `${directory}/player_configs.json`,
     extraPlayerHashes: [],
   };
-  const alias = derivePlayerConfigFromJs(syntheticPlayer(), HASH).md5Alias;
+  const alias = derivePlayerConfigFromJs(syntheticPlayer()).contentHash;
   await Deno.writeTextFile(
     config.playerConfigsPath,
     JSON.stringify({
@@ -231,7 +231,7 @@ Deno.test("default probe pool validates two streams when all original backups ar
     const result = await runPlayerProbe(config, { playerHash: HASH });
     assertEquals(result.ok, true, JSON.stringify(result));
     assertEquals(streams, ["dQw4w9WgXcQ", "K4DyBUG242c"]);
-    const file = await readPlayerConfigsFile(config.playerConfigsPath);
+    const { file } = await loadPlayerConfigs(config.playerConfigsPath);
     assertEquals(file.players[alias]?.aliases?.includes(HASH), true);
     assertEquals(
       readPlayerRegistry(config.playerRegistryPath)?.current?.playerHash,

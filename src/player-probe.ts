@@ -9,29 +9,26 @@ import {
   readPlayerRegistry,
   validatePlayerRegistry,
 } from "./registry.ts";
+import { loadCredentials } from "./credentials.ts";
 import {
+  type CandidatePair,
   derivedToEntry,
   derivePlayerConfigFromJs,
   enumerateCandidatePairs,
-} from "./zemer/player-config-deriver.ts";
+} from "./deriver.ts";
 import {
-  findCommittedEntry,
-  formatPasteReadyEntry,
-  mergePlayerConfigEntry,
-  readPlayerConfigsFile,
+  findEntry,
+  formatEntryLine,
+  loadPlayerConfigs,
+  type PlayerConfigEntry,
+  type PlayerConfigs,
+  writePlayerConfigEntry,
   writeTextFileAtomic,
-} from "./zemer/player-config-io.ts";
-import { extractPlayerMetadata } from "./zemer/player-metadata.ts";
-import { ZemerPlayerConfigStore } from "./zemer/player-config-store.ts";
-import type {
-  ZemerHardcodedPlayerConfig,
-  ZemerPlayerConfigsFile,
-} from "./zemer/types.ts";
+} from "./player-configs.ts";
 import {
   fetchValidationCiphers,
-  loadCredForValidation,
   validateCandidatePairs,
-} from "./zemer/stream-validator.ts";
+} from "./stream-validator.ts";
 import { candidateForHash, discoverPlayerCandidates } from "./warmup.ts";
 
 export type ProbeStage =
@@ -96,8 +93,7 @@ export async function runPlayerProbe(
   }
 
   let registry: PlayerRegistry;
-  let store: ZemerPlayerConfigStore;
-  let configFile: ZemerPlayerConfigsFile;
+  let configs: PlayerConfigs;
   try {
     registry = readPlayerRegistry(registryPath) ??
       ({
@@ -106,10 +102,7 @@ export async function runPlayerProbe(
         current: null,
         players: [],
       } satisfies PlayerRegistry);
-    [store, configFile] = await Promise.all([
-      ZemerPlayerConfigStore.fromFile(config.playerConfigsPath),
-      readPlayerConfigsFile(config.playerConfigsPath),
-    ]);
+    configs = await loadPlayerConfigs(config.playerConfigsPath);
   } catch (error) {
     return fail(
       "state",
@@ -118,14 +111,15 @@ export async function runPlayerProbe(
     );
   }
 
-  const candidate = candidates.find((item) => !store.has(item.playerHash)) ??
-    candidates.find((item) => item.source === "configured") ??
-    candidates[0];
+  const candidate =
+    candidates.find((item) => !configs.byHash.has(item.playerHash)) ??
+      candidates.find((item) => item.source === "configured") ??
+      candidates[0];
   if (!candidate) return fail("discovery", "unknown", "no player candidate");
   const playerUrl = normalizePlayerUrl(candidate.playerUrl, true);
   const playerHash = extractPlayerHash(playerUrl);
 
-  if (store.has(playerHash)) {
+  if (configs.byHash.has(playerHash)) {
     const existing = registry.players.find((player) =>
       player.playerHash === playerHash
     );
@@ -168,7 +162,7 @@ export async function runPlayerProbe(
   }
   if (options.checkOnly) {
     const newPlayerHashes = candidates
-      .filter((item) => !store.has(item.playerHash))
+      .filter((item) => !configs.byHash.has(item.playerHash))
       .map((item) => item.playerHash);
     return {
       ok: true,
@@ -196,7 +190,7 @@ export async function runPlayerProbe(
   }
 
   const sha256 = sha256Hex(playerJs);
-  const derived = derivePlayerConfigFromJs(playerJs, playerHash);
+  const derived = derivePlayerConfigFromJs(playerJs);
   if (!derived.sts) {
     return fail(
       "derivation",
@@ -209,17 +203,16 @@ export async function runPlayerProbe(
     );
   }
 
-  const knownConfig = store.get(playerHash) ?? store.get(derived.md5Alias);
-  const committed = findCommittedEntry(
-    configFile.players,
+  const committed = findEntry(
+    configs.file.players,
     playerHash,
-    derived.md5Alias,
+    derived.contentHash,
   );
 
   let signatureCiphers: string[];
   let streamMode: "guest" | "authenticated";
   try {
-    const cred = await loadCredForValidation();
+    const cred = loadCredentials();
     const samples = await fetchValidationCiphers(
       derived.sts,
       config.validationVideoIds,
@@ -240,17 +233,18 @@ export async function runPlayerProbe(
     );
   }
 
-  if (knownConfig) {
+  if (committed) {
+    const [primaryHash, committedEntry] = committed;
     let validation;
     try {
-      validation = await validateCommittedConfig(
+      validation = await validateCandidatePairs(
         playerJs,
         playerHash,
-        derived.md5Alias,
+        derived.contentHash,
         derived.sts,
         signatureCiphers,
-        knownConfig,
-        config.fetchTimeoutMs,
+        [{ sig: committedEntry.sig, nClass: committedEntry.nClass }],
+        { timeoutMs: config.fetchTimeoutMs },
       );
     } catch (error) {
       return fail(
@@ -270,30 +264,21 @@ export async function runPlayerProbe(
         {
           playerUrl,
           sts: derived.sts,
-          config: configEntryFromHardcoded(knownConfig),
+          config: committedEntry,
           attempts: validation.attempts,
           streamMode,
         },
       );
     }
 
-    if (!committed) {
-      return fail(
-        "state",
-        playerHash,
-        "resolved config is missing from the raw player config table",
-        { playerUrl, md5Alias: derived.md5Alias },
-      );
-    }
-    const [primaryHash, committedEntry] = committed;
     const aliases = [
       ...new Set([
         ...(committedEntry.aliases ?? []),
         playerHash,
-        derived.md5Alias,
+        derived.contentHash,
       ].filter((hash) => hash !== primaryHash)),
     ];
-    const repairedEntry = {
+    const repairedEntry: PlayerConfigEntry = {
       ...committedEntry,
       sts: derived.sts,
       ...(aliases.length > 0 ? { aliases } : {}),
@@ -302,7 +287,7 @@ export async function runPlayerProbe(
       JSON.stringify(committedEntry);
     if (needsConfigUpdate) {
       try {
-        configFile = await mergePlayerConfigEntry(
+        await writePlayerConfigEntry(
           config.playerConfigsPath,
           primaryHash,
           repairedEntry,
@@ -420,7 +405,6 @@ export async function runPlayerProbe(
       {
         playerUrl,
         derived,
-        metadata: extractPlayerMetadata(playerJs, { knownHash: playerHash }),
       },
     );
   }
@@ -430,7 +414,7 @@ export async function runPlayerProbe(
     validation = await validateCandidatePairs(
       playerJs,
       playerHash,
-      derived.md5Alias,
+      derived.contentHash,
       derived.sts,
       signatureCiphers,
       uniquePairs,
@@ -459,14 +443,14 @@ export async function runPlayerProbe(
         attempts: validation.attempts,
         streamMode,
         pasteReady: derivedEntry
-          ? formatPasteReadyEntry(playerHash, derivedEntry)
+          ? formatEntryLine(playerHash, derivedEntry)
           : null,
       },
     );
   }
 
   try {
-    await mergePlayerConfigEntry(
+    await writePlayerConfigEntry(
       config.playerConfigsPath,
       validation.winner.playerHash,
       validation.winner.entry,
@@ -542,57 +526,9 @@ export async function runPlayerProbe(
   };
 }
 
-function validateCommittedConfig(
-  playerJs: string,
-  playerHash: string,
-  md5Alias: string,
-  sts: number,
-  signatureCiphers: string[],
-  config: ZemerHardcodedPlayerConfig,
-  timeoutMs: number,
-) {
-  const sig = config.sigJsExpression;
-  const nClass = config.nJsExpression?.match(
-    /new g\.([A-Za-z0-9$_]{1,8})\(/,
-  )?.[1];
-  if (!sig || !nClass) {
-    return validateCandidatePairs(
-      playerJs,
-      playerHash,
-      md5Alias,
-      sts,
-      signatureCiphers,
-      [],
-      { timeoutMs },
-    );
-  }
-  return validateCandidatePairs(
-    playerJs,
-    playerHash,
-    md5Alias,
-    sts,
-    signatureCiphers,
-    [{ sig, nClass }],
-    { timeoutMs },
-  );
-}
-
-function configEntryFromHardcoded(config: ZemerHardcodedPlayerConfig) {
-  const nClass = config.nJsExpression?.match(
-    /new g\.([A-Za-z0-9$_]{1,8})\(/,
-  )?.[1];
-  return {
-    sig: config.sigJsExpression,
-    nClass,
-    sts: config.signatureTimestamp,
-  };
-}
-
-function dedupePairs(
-  pairs: Array<{ sig: string; nClass: string }>,
-): Array<{ sig: string; nClass: string }> {
+function dedupePairs(pairs: CandidatePair[]): CandidatePair[] {
   const seen = new Set<string>();
-  const out: Array<{ sig: string; nClass: string }> = [];
+  const out: CandidatePair[] = [];
   for (const pair of pairs) {
     const key = `${pair.sig}\0${pair.nClass}`;
     if (seen.has(key)) continue;

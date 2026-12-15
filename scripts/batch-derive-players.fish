@@ -1,5 +1,5 @@
 #!/usr/bin/env fish
-# Batch-derive zemer-cipher player_configs entries from player.js files.
+# Batch-derive player_configs entries from player.js files.
 #
 # Examples:
 #   ./scripts/batch-derive-players.fish --from-registry
@@ -41,7 +41,7 @@ or begin
 end
 
 if set -q _flag_help
-    echo "Batch-derive zemer-cipher player_configs from player.js files."
+    echo "Batch-derive player_configs entries from player.js files."
     exit 0
 end
 

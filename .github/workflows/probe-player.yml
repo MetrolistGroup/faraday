@@ -34,7 +34,7 @@ jobs:
           deno-version: v2.9.4
 
       - name: Cache dependencies
-        run: deno cache --frozen src/*.ts src/zemer/*.ts scripts/*.ts test/*.ts test/integration/*.ts
+        run: deno cache --frozen src/*.ts scripts/*.ts test/*.ts test/integration/*.ts
 
       - name: Detect new player
         id: detect-player
@@ -69,7 +69,6 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           YT_COOKIE: ${{ secrets.YT_COOKIE }}
           YT_VISITOR_DATA: ${{ secrets.YT_VISITOR_DATA }}
-          YT_DATASYNC_ID: ${{ secrets.YT_DATASYNC_ID }}
           PLAYER_HASHES: ${{ steps.detect-player.outputs.probe_player_hashes }}
           CURRENT_PLAYER_HASH: ${{ steps.detect-player.outputs.current_player_hash }}
         run: deno task --frozen probe:player

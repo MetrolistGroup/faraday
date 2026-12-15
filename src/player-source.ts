@@ -9,7 +9,7 @@ export type PlayerSourceOptions = {
   playerFile?: string;
   playerUrl?: string;
   playerHash?: string;
-  /** Fetch player_ias/en_GB — required for zemer-cipher derivation parity */
+  /** Fetch the player_ias en_GB build, the variant InnerTubeX runs with Faraday configs. */
   cipherMode?: boolean;
 };
 

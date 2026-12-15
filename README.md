@@ -13,15 +13,12 @@ player requests retry once after a one-second pause, with at least 15 seconds
 for the retry. CDN connection errors and timeouts get up to two retries, one
 second apart, within the validation deadline.
 
+Authenticated validation reads the YouTube Music session from `YT_COOKIE`, which
+must contain `SAPISID`, and `YT_VISITOR_DATA`. Without a cookie, Faraday
+validates with guest requests only.
+
 ## Used by
 
 - Metrolist KMP (WIP)
 - Metrolist
 - InnerTubeX and all projects using it
-
-## Acknowledgments
-
-- [zemer-cipher](https://github.com/ZemerTeam/zemer-cipher) - config schema and
-  parser rules
-- [zemer-app](https://github.com/ZemerTeam/zemer-app) - deriver and HTTP 206
-  validator patterns
