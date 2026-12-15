@@ -144,3 +144,6 @@ const request = JSON.parse(
 ) as CipherRequest;
 const result = evaluate(request);
 await new Response(JSON.stringify(result)).body!.pipeTo(Deno.stdout.writable);
+// Timers the player scheduled would otherwise keep the process alive until the
+// parent's timeout kills it and discards this result.
+Deno.exit(0);

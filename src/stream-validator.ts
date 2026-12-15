@@ -425,6 +425,7 @@ export async function validateCandidatePairs(
   const deadline = Date.now() + (options.deadlineMs ?? VALIDATION_DEADLINE_MS);
   const timeLeft = () => deadline - Date.now();
   const attempts: ValidationAttempt[] = [];
+  let complete = true;
 
   for (const pair of pairs) {
     const attempt: ValidationAttempt = {
@@ -466,11 +467,14 @@ export async function validateCandidatePairs(
       attempt.status = `deob-fail:${errorMessage(error).slice(0, 60)}`;
       attempt.sampleStatuses = [attempt.status];
       attempt.works = false;
+      if (error instanceof DeadlineError) complete = false;
     }
   }
 
+  // A pair cut off by the deadline might also have worked, so a run that did
+  // not finish cannot prove that a single pair is the only working one.
   const working = attempts.filter((attempt) => attempt.works);
-  const winner = working.length === 1
+  const winner = complete && working.length === 1
     ? {
       playerHash,
       contentHash,
