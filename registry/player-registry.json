@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-15T14:07:48.562Z",
+  "updatedAt": "2026-12-15T20:47:43.627Z",
   "current": {
     "playerHash": "6a2b8527",
     "playerUrl": "https://www.youtube.com/s/player/6a2b8527/player_ias.vflset/en_GB/base.js",
@@ -1196,6 +1196,16 @@
       "validator": "faraday",
       "configPath": "registry/player_configs.json",
       "releaseTag": "player-335ce048"
+    },
+    {
+      "playerHash": "34140c5a",
+      "playerUrl": "https://www.youtube.com/s/player/34140c5a/player_ias.vflset/en_GB/base.js",
+      "sha256": "89fe89edaa161e494158298d7fd36c530904360a2c30fdd6914cebcdd77c9abb",
+      "firstSeenAt": "2026-12-15T20:47:43.627Z",
+      "status": "validated",
+      "validator": "faraday",
+      "configPath": "registry/player_configs.json",
+      "releaseTag": "player-34140c5a"
     },
     {
       "playerHash": "341562bc",
