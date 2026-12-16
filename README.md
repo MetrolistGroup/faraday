@@ -19,6 +19,5 @@ validates with guest requests only.
 
 ## Used by
 
-- Metrolist KMP (WIP)
 - Metrolist
 - InnerTubeX and all projects using it
