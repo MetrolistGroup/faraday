@@ -4880,6 +4880,14 @@
         "35639e8a"
       ]
     },
+    "07b7697b": {
+      "sig": "Uq(1,1941,INPUT)",
+      "nClass": "Tq",
+      "sts": 20802,
+      "aliases": [
+        "40cfe472"
+      ]
+    },
     "3071538c": {
       "sig": "qm(1,1941,INPUT)",
       "nClass": "ro",
