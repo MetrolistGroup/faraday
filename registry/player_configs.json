@@ -4981,6 +4981,14 @@
         "4d4301ad"
       ]
     },
+    "042c769e": {
+      "sig": "ge(20,4176,INPUT)",
+      "nClass": "kc",
+      "sts": 20805,
+      "aliases": [
+        "063c3559"
+      ]
+    },
     "27c9c1b9": {
       "sig": "Jr(20,4176,INPUT)",
       "nClass": "oK",
